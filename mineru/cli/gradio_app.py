@@ -1345,7 +1345,11 @@ all_lang = list(PUBLIC_OCR_LANGUAGE_CHOICES)
 
 def safe_stem(file_path):
     stem = Path(file_path).stem
-    # 只保留字母、数字、下划线和点，其他字符替换为下划线
+    # Windows: ASCII-safe stem (Turkish/non-ASCII names cause Errno 22).
+    # Other platforms: keep alnum/underscore/dot only.
+    from mineru.cli.common import windows_safe_stem
+    if os.name == "nt":
+        return windows_safe_stem(stem)
     return re.sub(r'[^\w.]', '_', stem)
 
 

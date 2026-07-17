@@ -4,6 +4,8 @@ import importlib
 import importlib.util
 import json
 import os
+import re
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Sequence
@@ -107,7 +109,33 @@ def truncate_to_utf8_bytes(value: str, max_bytes: int) -> str:
     return ""
 
 
+def windows_safe_stem(stem: str) -> str:
+    """Make a filename stem safe for Windows paths (ASCII, no spaces).
+
+    Avoids Errno 22 from non-ASCII characters (e.g. Turkish İ/Ş) in temp/output paths.
+    """
+    if not stem:
+        return "file"
+    # Map common Turkish letters before stripping accents.
+    turkish_map = str.maketrans({
+        "ç": "c", "Ç": "C",
+        "ğ": "g", "Ğ": "G",
+        "ı": "i", "İ": "I",
+        "ö": "o", "Ö": "O",
+        "ş": "s", "Ş": "S",
+        "ü": "u", "Ü": "U",
+    })
+    stem = stem.translate(turkish_map)
+    stem = unicodedata.normalize("NFKD", stem)
+    stem = stem.encode("ascii", "ignore").decode("ascii")
+    stem = re.sub(r"[^\w.-]+", "_", stem)
+    stem = stem.strip("._")
+    return stem or "file"
+
+
 def normalize_task_stem(stem: str, max_bytes: int = MAX_TASK_STEM_BYTES) -> str:
+    if os.name == "nt":
+        stem = windows_safe_stem(stem)
     return truncate_to_utf8_bytes(stem, max_bytes)
 
 

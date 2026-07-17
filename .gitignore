@@ -2,6 +2,9 @@
 *.tar.gz
 *.zip
 venv*/
+.venv/
+testdata/
+output_test/
 envs/
 slurm_logs/
 
